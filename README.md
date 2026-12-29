@@ -1,23 +1,31 @@
 <picture>
+  <source media="(prefers-reduced-motion: reduce) and (max-width: 600px), (prefers-reduced-motion: reduce) and (min-width: 768px) and (max-width: 860px)" srcset="./assets/hero-mobile.svg#still">
+  <source media="(prefers-reduced-motion: reduce)" srcset="./assets/hero.svg#still">
   <source media="(max-width: 600px), (min-width: 768px) and (max-width: 860px)" srcset="./assets/hero-mobile.svg">
   <img width="100%" src="./assets/hero.svg" alt="chengjl111 — Build the future. Code without limits. AI Infrastructure · Backend Engineering · Open Source.">
 </picture>
 
-<picture>
-  <source media="(max-width: 1030px)" srcset="./assets/snapshot-wide.svg">
-  <source media="(max-width: 1140px)" srcset="./assets/snapshot-compact.svg">
-  <img align="right" src="./assets/snapshot.svg" alt="Personal activity snapshot from December 28, 2025, through December 29, 2026.">
-</picture>
-
 ### <img src="./assets/terminal.svg" width="22" alt=""> Hi, I’m chengjl111! 👋
 
-I’m a backend developer still learning the ropes.
+Turning ideas into code, curiosity into projects, and coffee into commits. Still growing, still building.
 
 I’m curious about AI agents and have a soft spot for small open-source tools that do one thing well.
 
+<p>
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="./assets/snapshot.svg#still">
+    <img width="100%" src="./assets/snapshot.svg" alt="Activity snapshot from December 28, 2025, through December 29, 2026. A snake collects the active days.">
+  </picture>
+</p>
+
 <details>
   <summary>View public contributions</summary>
-  <p><img src="./assets/public.svg" width="100%" alt="Public contributions on GitHub, updated daily."></p>
+  <p>
+    <picture>
+      <source media="(prefers-reduced-motion: reduce)" srcset="./assets/public.svg#still">
+      <img src="./assets/public.svg" width="100%" alt="Animated calendar of public GitHub contributions, updated daily.">
+    </picture>
+  </p>
 </details>
 
 <p>
