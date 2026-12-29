@@ -1,0 +1,48 @@
+name: Refresh public contribution calendar
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '37 3 * * *'
+
+permissions: {}
+
+concurrency:
+  group: profile-public-calendar
+  cancel-in-progress: false
+
+jobs:
+  update:
+    if: >-
+      github.repository == 'chengjl111/chengjl111' &&
+      github.repository_owner_id == '135080597' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Check out the personal profile
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Render the visitor-visible calendar
+        run: python3 -B tools/activity.py
+      - name: Publish only the generated SVG if it changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          git add -- assets/public.svg
+          if git diff --quiet --cached -- assets/public.svg; then
+            echo "Calendar is unchanged."
+            exit 0
+          fi
+          git -c user.name='github-actions[bot]' \
+            -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -m 'Refresh public calendar' -- assets/public.svg
+          git -c 'credential.helper=' \
+            -c 'credential.helper=!f() { if [ "$1" = get ]; then printf "%s\\n" "username=x-access-token" "password=$GH_TOKEN"; fi; }; f' \
+            push "https://github.com/chengjl111/chengjl111.git" "HEAD:$GITHUB_REF"
+
