@@ -1,4 +1,4 @@
-"""Render the visitor-visible GitHub contribution calendar. Python 3.10+, standard library only."""
+"""Render the rolling profile calendar and its public-only counterpart."""
 
 import json
 import sys
@@ -9,7 +9,9 @@ from urllib.request import Request, urlopen
 from xml.etree import ElementTree as ET
 
 HANDLE = "chengjl111"
-OUTPUT = Path(__file__).resolve().parents[1] / "assets" / "public.svg"
+ASSETS = Path(__file__).resolve().parents[1] / "assets"
+ARCHIVE_START = date(2025, 12, 28)
+ARCHIVE_END = date(2026, 12, 29)
 GITHUB = f"https://github.com/users/{HANDLE}/contributions"
 MIRROR = f"https://github-contributions-api.jogruber.de/v4/{HANDLE}?y=last"
 
@@ -41,10 +43,28 @@ def validate(days, today):
     if not 365 <= len(days) <= 373:
         raise ValueError("Incomplete calendar")
     first, last = min(days), max(days)
-    if (last - first).days + 1 != len(days) or abs((today - last).days) > 1:
+    if (last - first).days + 1 != len(days) or last != today:
         raise ValueError("Unexpected date range")
     if any(type(v) is not int or v not in range(5) for v in days.values()):
         raise ValueError("Invalid activity level")
+
+
+def archived_days(path):
+    """The published snapshot stores one intensity per day in chronological order."""
+    root = ET.parse(path).getroot()
+    expected = f"Activity snapshot · {ARCHIVE_START}  /  {ARCHIVE_END}"
+    if root.findtext("{*}title") != expected:
+        raise ValueError("Unrecognized snapshot dates")
+    levels = [int(node.attrib["data-level"]) for node in root.findall(".//{*}rect[@data-level]")]
+    if len(levels) != (ARCHIVE_END - ARCHIVE_START).days + 1 or any(n not in range(5) for n in levels):
+        raise ValueError("Invalid snapshot levels")
+    return {ARCHIVE_START + timedelta(days=i): n for i, n in enumerate(levels)}
+
+
+def rolling_days(public, archive):
+    # GitHub defines the visible date range. Historical levels age out naturally.
+    return {day: archive.get(day, level) if day <= ARCHIVE_END else level
+            for day, level in public.items()}
 
 
 def public_days():
@@ -91,13 +111,17 @@ def route(cells, weeks):
     return min(states.values())[1]
 
 
-def render(days, *, snapshot=False):
+def render(days, *, with_archive=False):
     """Draw a script-free animation. With motion disabled the exact heatmap remains."""
     first, last = min(days), max(days)
     origin = first - timedelta(days=(first.weekday() + 1) % 7)
     cells = {divmod((d - origin).days, 7): days[d] for d in sorted(days)}
     weeks = max(cells)[0] + 1
-    title = "Activity snapshot" if snapshot else "Public contributions"
+    title = "Activity" if with_archive else "Public contributions"
+    note = "Snapshot through Dec 29, 2026 · Public since Dec 30" if with_archive else ""
+    desc = "Daily contribution levels. The moving snake collects active days."
+    if note:
+        desc = note + ". " + desc
     dates = f"{first.isoformat()}  /  {last.isoformat()}"
     width = weeks * 20 + 44
     height = 226
@@ -120,19 +144,22 @@ def render(days, *, snapshot=False):
         '@media(prefers-color-scheme:light){.panel{fill:#f7f9fc;stroke:#d9e1eb}',
         '.title{fill:#192330}.date{fill:#526078}.pulse{stroke:#087b71}',
         '.base{fill:#e3eaf2}.l1{fill:#acaeed}.l2{fill:#7d81e2}.l3{fill:#258cca}.l4{fill:#008c78}}',
-        '@media(max-width:520px){.title{font-size:33px}.date{font-size:27px}}',
+        '.note{fill:#aebcd1}@media(prefers-color-scheme:light){.note{fill:#526078}}',
+        '@media(max-width:520px){.title{font-size:33px}.date{font-size:27px}.note{font-size:18px}}',
     ]
     out = [
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" '
         f'viewBox="0 0 {width} {height}" role="img">',
         f'<title>{title} · {dates}</title>',
-        '<desc>Daily contribution levels. The moving snake collects active days.</desc>',
+        f'<desc>{desc}</desc>',
         f'<defs><clipPath id="grid"><rect x="{left-2}" y="{top-2}" width="{weeks*20}" height="140"/></clipPath></defs>',
         f'<rect class="panel" x="1" y="1" width="{width-2}" height="{height-2}" rx="16" stroke-width="1.7"/>',
         '<path d="M24 33h8l6-12 8 23 6-12h9" stroke-width="3" fill="none" class="pulse" stroke-linejoin="round"/>',
         f'<text x="74" y="41" class="title" font-family="Segoe UI,Arial,sans-serif" font-size="24" font-weight="600">{title}</text>',
         f'<text x="{width-24}" y="40" class="date" text-anchor="end" font-family="Consolas,monospace" font-size="19">{dates}</text>',
     ]
+    if note:
+        out.append(f'<text x="220" y="40" class="note" font-family="Segoe UI,Arial,sans-serif" font-size="18">{note}</text>')
     motion = []
     for (x, y), level in cells.items():
         px, py = left + x * 20, top + y * 20
@@ -197,14 +224,25 @@ def render(days, *, snapshot=False):
 
 
 def main():
-    result = render(public_days())
-    if OUTPUT.exists() and OUTPUT.read_text(encoding="utf-8") == result:
-        print("No change.")
-        return
-    temp = OUTPUT.with_suffix(".tmp")
-    temp.write_text(result, encoding="utf-8", newline="\n")
-    temp.replace(OUTPUT)
-    print("Updated assets/public.svg")
+    public = public_days()
+    use_archive = min(public) <= ARCHIVE_END
+    archive = archived_days(ASSETS / "snapshot.svg") if use_archive else {}
+    rolling = rolling_days(public, archive)
+    # Validate both SVGs before touching disk. The workflow commits them together.
+    results = {
+        "activity.svg": render(rolling, with_archive=use_archive),
+        "public.svg": render(public),
+    }
+    print(f"GitHub calendar: {min(public)} through {max(public)} ({len(public)} days)")
+    for name, result in results.items():
+        path = ASSETS / name
+        if path.exists() and path.read_text(encoding="utf-8") == result:
+            print(f"Unchanged: {name}")
+            continue
+        temp = path.with_suffix(".tmp")
+        temp.write_text(result, encoding="utf-8", newline="\n")
+        temp.replace(path)
+        print(f"Updated: {name}")
 
 
 if __name__ == "__main__":

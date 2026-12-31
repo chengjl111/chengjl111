@@ -1,9 +1,9 @@
-name: Refresh public contribution calendar
+name: Refresh contribution calendars
 
 on:
   workflow_dispatch:
   schedule:
-    - cron: '37 3 * * *'
+    - cron: '17 */4 * * *'
 
 permissions: {}
 
@@ -26,22 +26,22 @@ jobs:
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-      - name: Render the visitor-visible calendar
+      - name: Refresh both calendars from public GitHub activity
         run: python3 -B tools/activity.py
-      - name: Publish only the generated SVG if it changed
+      - name: Publish only changed calendar images
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -euo pipefail
-          git add -- assets/public.svg
-          if git diff --quiet --cached -- assets/public.svg; then
-            echo "Calendar is unchanged."
+          git add -- assets/activity.svg assets/public.svg
+          if git diff --quiet --cached -- assets/activity.svg assets/public.svg; then
+            echo "Calendars are unchanged."
             exit 0
           fi
           git -c user.name='github-actions[bot]' \
             -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
-            commit -m 'Refresh public calendar' -- assets/public.svg
+            commit -m 'Refresh contribution calendars' -- assets/activity.svg assets/public.svg
           git -c 'credential.helper=' \
             -c 'credential.helper=!f() { if [ "$1" = get ]; then printf "%s\\n" "username=x-access-token" "password=$GH_TOKEN"; fi; }; f' \
             push "https://github.com/chengjl111/chengjl111.git" "HEAD:$GITHUB_REF"
