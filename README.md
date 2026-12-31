@@ -13,8 +13,8 @@ I’m curious about AI agents and have a soft spot for small open-source tools t
 
 <p>
   <picture>
-    <source media="(prefers-reduced-motion: reduce)" srcset="./assets/snapshot.svg#still">
-    <img width="100%" src="./assets/snapshot.svg" alt="Activity snapshot from December 28, 2025, through December 29, 2026. A snake collects the active days.">
+    <source media="(prefers-reduced-motion: reduce)" srcset="./assets/activity.svg#still">
+    <img width="100%" src="./assets/activity.svg" alt="Rolling activity calendar. The snake follows active days from my historical snapshot through December 29, 2026, and public GitHub activity after that.">
   </picture>
 </p>
 
@@ -23,7 +23,7 @@ I’m curious about AI agents and have a soft spot for small open-source tools t
   <p>
     <picture>
       <source media="(prefers-reduced-motion: reduce)" srcset="./assets/public.svg#still">
-      <img src="./assets/public.svg" width="100%" alt="Animated calendar of public GitHub contributions, updated daily.">
+      <img src="./assets/public.svg" width="100%" alt="Animated calendar of public GitHub contributions.">
     </picture>
   </p>
 </details>
